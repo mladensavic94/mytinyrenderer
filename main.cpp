@@ -1,11 +1,12 @@
 #include <algorithm>
-#include <cstdlib>
 #include <vector>
 #include "tgaimage.h"
 #include "model.h"
 #include "matrix.h"
+#include "shader.h"
 
-void triangle(const vec4 clip[3], const matrix4 &vp, TGAImage &framebuffer, std::vector<float> &dept, const TGAColor color) {
+
+void triangle(const vec4 clip[3], const matrix4 &vp, TGAImage &framebuffer, std::vector<float> &dept, const IShader& shader) {
     vec4 ndc[3]    = { clip[0]/clip[0].w, clip[1]/clip[1].w, clip[2]/clip[2].w };                // normalized device coordinates
     vec2 screen[3] = { (vp*ndc[0]).xy(), (vp*ndc[1]).xy(), (vp*ndc[2]).xy() }; // screen coordinates
 
@@ -22,6 +23,8 @@ void triangle(const vec4 clip[3], const matrix4 &vp, TGAImage &framebuffer, std:
             if (bc.x<0 || bc.y<0 || bc.z<0) continue;                                                    // negative barycentric coordinate => the pixel is outside the triangle
             double z = bc * vec3{ ndc[0].z, ndc[1].z, ndc[2].z };
             if (z <= dept[x+y*framebuffer.width()]) continue;
+            auto [discard, color] = shader.fragment(bc);
+            if (discard) continue;
             dept[x+y*framebuffer.width()] = z;
             framebuffer.set(x, y, color);
         }
@@ -47,32 +50,22 @@ matrix4 lookat(const vec3 eye, const vec3 center, const vec3 up) {
 int main(int argc, char** argv) {
     constexpr int width  = 1200;    // output image size
     constexpr int height = 1200;
-    constexpr vec3    eye{-1,0,100}; // camera position
+    constexpr vec3    eye{-1,0,2}; // camera position
     constexpr vec3 center{0,0,0};  // camera direction
     constexpr vec3     up{0,1,0};  // camera up vector
     TGAImage framebuffer(width, height, TGAImage::RGB);
     Model model("obj/diablo_pose.obj");
 
-
     const matrix4 ModelView   = lookat(eye, center, up);
     const matrix4 Perspective = perspective(norm(eye-center));
     const matrix4 Viewport    = viewport(width/16, height/16, width*7/8, height*7/8);
     const matrix4 Projection  = Perspective * ModelView;
+    GrayShader shader(model, Projection);
     std::vector<float> dept(width*height, -1.f); // below any NDC z (range [-1,1])
 
-    for (int i = 0; i < model.nfaces(); i++)
-    {
-        vec4 clip[3];
-        auto faces = model.face(i);
-        auto vec_a = model.vert(faces[0]);
-        clip[0] = Projection * vec4{vec_a.x, vec_a.y, vec_a.z, 1};
-        auto vec_b = model.vert(faces[1]);
-        clip[1] = Projection * vec4{vec_b.x, vec_b.y, vec_b.z, 1};
-        auto vec_c = model.vert(faces[2]);
-        clip[2] = Projection * vec4{vec_c.x, vec_c.y, vec_c.z, 1};
-        TGAColor rnd;
-        for (int c=0; c<3; c++) rnd[c] = std::rand()%255;
-        triangle(clip, Viewport, framebuffer, dept, rnd);
+    for (int i = 0; i < model.nfaces(); i++) {
+        const vec4 clip[3] = {shader.vertex(i, 0), shader.vertex(i, 1), shader.vertex(i, 2)};
+        triangle(clip, Viewport, framebuffer, dept, shader);
     }
     
     framebuffer.write_tga_file("framebuffer.tga");

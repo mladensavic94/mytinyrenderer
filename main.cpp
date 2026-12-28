@@ -59,8 +59,7 @@ int main(int argc, char** argv) {
     const matrix4 ModelView   = lookat(eye, center, up);
     const matrix4 Perspective = perspective(norm(eye-center));
     const matrix4 Viewport    = viewport(width/16, height/16, width*7/8, height*7/8);
-    const matrix4 Projection  = Perspective * ModelView;
-    GrayShader shader(model, Projection);
+    PhongShader shader(model, ModelView, Perspective, {0,1,1});
     std::vector<float> dept(width*height, -1.f); // below any NDC z (range [-1,1])
 
     for (int i = 0; i < model.nfaces(); i++) {

@@ -20,10 +20,16 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU|Intel")
 endif()
 
 find_package(OpenMP COMPONENTS CXX)
+find_package(OpenGL REQUIRED)
+find_package(glfw3 REQUIRED)
 
 set(SOURCES main.cpp tgaimage.cpp model.cpp shader.cpp)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
-target_link_libraries(${PROJECT_NAME} PRIVATE $<$<BOOL:${OpenMP_CXX_FOUND}>:OpenMP::OpenMP_CXX>)
+target_link_libraries(${PROJECT_NAME} PRIVATE
+  $<$<BOOL:${OpenMP_CXX_FOUND}>:OpenMP::OpenMP_CXX>
+  OpenGL::GL
+  glfw
+)
 
 file(GENERATE OUTPUT .gitignore CONTENT "*")

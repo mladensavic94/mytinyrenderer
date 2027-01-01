@@ -41,7 +41,9 @@ template<int n, typename T> std::ostream& operator<<(std::ostream& out, const ve
 template<int n, typename T> T norm(const vec<n,T> &v) { return std::sqrt(v*v); }
 
 template<int n, typename T> vec<n,T> normalized(const vec<n,T>& v) {
-    return v / norm(v);
+    const T len = norm(v);
+    if (len == T(0)) return {};
+    return v / len;
 }
 
 template<typename T> struct vec<2,T> {

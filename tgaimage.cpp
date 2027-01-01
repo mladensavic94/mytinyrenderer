@@ -1,5 +1,6 @@
 #include <iostream>
 #include <cstring>
+#include <algorithm>
 #include "tgaimage.h"
 
 TGAImage::TGAImage(const int w, const int h, const int bpp) : w(w), h(h), bpp(bpp), data(w*h*bpp, 0) {}
@@ -190,6 +191,14 @@ void TGAImage::flip_vertically() {
         for (int j=0; j<h/2; j++)
             for (int b=0; b<bpp; b++)
                 std::swap(data[(i+j*w)*bpp+b], data[(i+(h-1-j)*w)*bpp+b]);
+}
+
+void TGAImage::clear() {
+    std::fill(data.begin(), data.end(), 0);
+}
+
+const std::uint8_t* TGAImage::raw() const {
+    return data.data();
 }
 
 int TGAImage::width() const {

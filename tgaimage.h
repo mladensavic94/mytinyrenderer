@@ -34,6 +34,8 @@ struct TGAImage {
     bool write_tga_file(const std::string filename, const bool vflip=true, const bool rle=true) const;
     void flip_horizontally();
     void flip_vertically();
+    void clear();
+    const std::uint8_t* raw() const;
     TGAColor get(const int x, const int y) const;
     void set(const int x, const int y, const TGAColor &c);
     int width()  const;
